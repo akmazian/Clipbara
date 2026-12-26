@@ -20,7 +20,7 @@ struct AboutTab: View {
                 .resizable()
                 .frame(width: 96, height: 96)
 
-            Text(verbatim: "Clipbara")
+            Text(verbatim: "azClipboard")
                 .font(.title.bold())
 
             Text("Version \(appVersion) (\(buildNumber))")
