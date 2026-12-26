@@ -92,4 +92,36 @@ final class ContentTypeClassifierTests: XCTestCase {
         XCTAssertEqual(content?.contentType, .url)
         XCTAssertEqual(content?.textContent, "https://example.com")
     }
+
+    /// Only the first of several copied files used to be kept.
+    func testEveryCopiedFileIsKept() {
+        let urls = ["a b.txt", "c.bam"].map { URL(fileURLWithPath: "/tmp/\($0)") }
+        pasteboard.writeObjects(urls as [NSURL])
+
+        let content = classifier.classify(pasteboard)
+
+        XCTAssertEqual(content?.contentType, .fileURL)
+        XCTAssertEqual(content?.textContent, "a b.txt\nc.bam")
+        XCTAssertEqual(content.map { CopiedFiles.decode($0.rawData) }, urls)
+    }
+
+    func testOneCopiedFileIsStoredAsBefore() {
+        let url = URL(fileURLWithPath: "/tmp/a b.txt")
+        pasteboard.writeObjects([url as NSURL])
+
+        let content = classifier.classify(pasteboard)
+
+        XCTAssertEqual(content?.rawData, Data(url.absoluteString.utf8))
+        XCTAssertEqual(content?.textContent, "a b.txt")
+    }
+
+    /// Each channel was cut off instead of rounded, so a color could come
+    /// back one step darker than it was copied.
+    func testAColorKeepsItsExactHexValue() {
+        for value in 0...255 {
+            let hex = String(format: "#%02X%02X%02X", value, 255 - value, value)
+            XCTAssertEqual(NSColor.fromHex(hex)?.hexString, hex)
+        }
+        XCTAssertEqual(NSColor(srgbRed: 0.999, green: 0.5, blue: 0, alpha: 1).hexString, "#FF8000")
+    }
 }

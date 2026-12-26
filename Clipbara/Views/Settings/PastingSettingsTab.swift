@@ -4,7 +4,7 @@ import SwiftUI
 struct PastingSettingsTab: View {
     @AppStorage(ClipQueue.endAfterLastPasteKey) private var endAfterLastPaste = false
     @AppStorage(PasteService.alwaysPlainTextDefaultsKey) private var alwaysPastePlainText: Bool = false
-    @AppStorage(DirectPaste.enabledDefaultsKey) private var pasteIntoActiveApp: Bool = false
+    @AppStorage(DirectPaste.enabledDefaultsKey) private var pasteIntoActiveApp: Bool = true
     #if !APPSTORE
     @AppStorage(ClipQueue.enhancedDefaultsKey) private var enhancedClipQueue = false
     #endif

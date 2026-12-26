@@ -84,9 +84,8 @@ struct PasteService {
             }
 
         case .fileURL:
-            if let text = item.textContent,
-               let urlString = String(data: item.rawData, encoding: .utf8) {
-                pasteboard.setString(urlString, forType: .fileURL)
+            pasteboard.writeObjects(CopiedFiles.decode(item.rawData) as [NSURL])
+            if let text = item.textContent {
                 pasteboard.setString(text, forType: .string)
             }
 
@@ -148,9 +147,16 @@ struct PasteService {
             return result
 
         case .fileURL:
-            guard let string = item.textContent,
-                  let urlString = String(data: item.rawData, encoding: .utf8) else { return [] }
-            return [(.fileURL, text(urlString)), (.string, text(string))]
+            let urls = CopiedFiles.decode(item.rawData)
+            guard let string = item.textContent, let first = urls.first else { return [] }
+            var result = [(NSPasteboard.PasteboardType.fileURL, text(first.absoluteString)), (.string, text(string))]
+            // The queue promises a single pasteboard item, and this older type
+            // is the one that lists several files in one.
+            if urls.count > 1,
+               let paths = try? PropertyListSerialization.data(fromPropertyList: urls.map(\.path), format: .binary, options: 0) {
+                result.append((.init("NSFilenamesPboardType"), paths))
+            }
+            return result
 
         case .color:
             guard let string = item.textContent else { return [] }
@@ -169,12 +175,12 @@ struct PasteService {
     }
 
     /// 오래된 임시 파일 정리 (1시간 이상)
-    func cleanupTempFiles() {
+    private static func cleanupTempFiles() {
         let fm = FileManager.default
-        guard let files = try? fm.contentsOfDirectory(atPath: Self.tempDir) else { return }
+        guard let files = try? fm.contentsOfDirectory(atPath: tempDir) else { return }
         let cutoff = Date().addingTimeInterval(-3600)
         for file in files {
-            let path = Self.tempDir + file
+            let path = tempDir + file
             guard let attrs = try? fm.attributesOfItem(atPath: path),
                   let modified = attrs[.modificationDate] as? Date,
                   modified < cutoff else { continue }
@@ -189,6 +195,7 @@ struct PasteService {
     }()
 
     private static func writeTempPNG(_ data: Data, sourceApp: String?) -> URL? {
+        cleanupTempFiles()
         try? FileManager.default.createDirectory(atPath: tempDir, withIntermediateDirectories: true)
         let asciiOnly = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_")
         let safeName = sourceApp?

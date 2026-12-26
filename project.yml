@@ -233,6 +233,7 @@ targets:
       - path: Clipbara/Services/LinkPreviewStore.swift
       - path: Clipbara/Utilities/RepeatedPressFilter.swift
       - path: Clipbara/Services/ClipUndoStack.swift
+      - path: Clipbara/Models/ClipboardItem+Files.swift
       - path: Shared/Models/ClipboardItem.swift
       - path: Shared/Models/Pinboard.swift
       - path: Shared/Models/PinboardEntry.swift

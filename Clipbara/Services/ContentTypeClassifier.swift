@@ -55,12 +55,14 @@ struct ContentTypeClassifier: Sendable {
         }
 
         // File URL
-        if types.contains(.fileURL),
-           let urlString = pasteboard.string(forType: .fileURL),
-           let url = URL(string: urlString) {
-            let name = url.lastPathComponent
-            if let data = urlString.data(using: .utf8) {
-                return ClassifiedContent(contentType: .fileURL, rawData: data, textContent: name)
+        if types.contains(.fileURL) {
+            // One item per copied file.
+            let urls = (pasteboard.pasteboardItems ?? [])
+                .compactMap { $0.string(forType: .fileURL).flatMap(URL.init(string:)) }
+                .map { ($0 as NSURL).filePathURL ?? $0 }
+            if !urls.isEmpty {
+                let files = CopiedFiles.encode(urls)
+                return ClassifiedContent(contentType: .fileURL, rawData: files.rawData, textContent: files.names)
             }
         }
 
@@ -126,9 +128,9 @@ struct ContentTypeClassifier: Sendable {
 extension NSColor {
     var hexString: String {
         guard let rgb = usingColorSpace(.sRGB) else { return "#000000" }
-        let r = Int(rgb.redComponent * 255)
-        let g = Int(rgb.greenComponent * 255)
-        let b = Int(rgb.blueComponent * 255)
+        let r = Int((rgb.redComponent * 255).rounded())
+        let g = Int((rgb.greenComponent * 255).rounded())
+        let b = Int((rgb.blueComponent * 255).rounded())
         return String(format: "#%02X%02X%02X", r, g, b)
     }
 

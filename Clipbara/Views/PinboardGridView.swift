@@ -151,6 +151,7 @@ struct PinboardGridView: View {
         for (index, entry) in orderedEntries.enumerated() {
             entry.displayOrder = index
         }
+        try? modelContext.save()
     }
 
     private func removeEntry(_ entry: PinboardEntry) {

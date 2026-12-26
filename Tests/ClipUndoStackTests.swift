@@ -172,4 +172,35 @@ final class ClipUndoStackTests: XCTestCase {
         XCTAssertEqual(a.rawData, Data("before".utf8))
         XCTAssertEqual(a.contentHash, originalHash)
     }
+
+    /// A clip taken off its last pinboard stayed marked as pinned, so the
+    /// history limits never removed it.
+    func testAClipOffItsLastPinboardIsNoLongerPinned() throws {
+        let a = clip("a", copiedAt: .now)
+        a.isPinned = true
+        let first = pinboard([a]), second = pinboard([a])
+        let stack = ClipUndoStack()
+
+        stack.removeEntry(try XCTUnwrap(first.entries.first), in: context)
+        XCTAssertTrue(a.isPinned, "still on the second pinboard")
+
+        stack.removeEntry(try XCTUnwrap(second.entries.first), in: context)
+        XCTAssertFalse(a.isPinned)
+
+        XCTAssertTrue(stack.undo(in: context))
+        XCTAssertTrue(a.isPinned)
+    }
+
+    func testDeletingAPinboardUnpinsItsClips() {
+        let a = clip("a", copiedAt: .now), b = clip("b", copiedAt: .now)
+        a.isPinned = true
+        b.isPinned = true
+        let board = pinboard([a, b])
+        _ = pinboard([b])
+
+        ClipUndoStack.deletePinboard(board, in: context)
+
+        XCTAssertFalse(a.isPinned)
+        XCTAssertTrue(b.isPinned)
+    }
 }

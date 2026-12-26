@@ -547,8 +547,7 @@ struct ClipboardQuickLookView: View {
 
     private var fileContent: some View {
         let fileIcon: NSImage = {
-            if let urlString = String(data: item.rawData, encoding: .utf8),
-               let url = URL(string: urlString) {
+            if let url = CopiedFiles.decode(item.rawData).first {
                 return NSWorkspace.shared.icon(forFile: url.path)
             }
             return NSWorkspace.shared.icon(for: .data)

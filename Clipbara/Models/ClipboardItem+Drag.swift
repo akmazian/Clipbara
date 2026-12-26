@@ -40,7 +40,8 @@ extension ClipboardItem {
             }
 
         case .fileURL:
-            if let text = textContent, let url = URL(string: text) {
+            // `textContent` is only the file's name. One drag carries one file.
+            if let url = CopiedFiles.decode(rawData).first {
                 provider = NSItemProvider(object: url as NSURL)
             } else {
                 provider = NSItemProvider()

@@ -668,7 +668,7 @@ final class PanelController {
                     let isEditing = textView?.isEditable ?? true
                     let isComposing = textView?.hasMarkedText() ?? false
                     let isPlain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
-                    if isEditing, !isComposing, isPlain, keyCode == 123 || keyCode == 124 || keyCode == 36 {
+                    if isEditing, !isComposing, isPlain, [123, 124, 36, 76].contains(keyCode) {
                         return self.processKey(keyCode)
                     }
                     // Tab leaves the search for the results, which stay filtered,
@@ -897,7 +897,7 @@ final class PanelController {
             }
             return true
 
-        case 36: // Return - paste
+        case 36, 76: // Return, keypad Enter - paste
             if let item = quickLookItem {
                 appState.paste(item)
                 return true

@@ -4,7 +4,7 @@ import ApplicationServices
 #endif
 
 /// Optional "paste into the active app": after a clip is copied and the panel
-/// closes, Clipbara presses ⌘V for the user. Off by default. Posting a key
+/// closes, Clipbara presses ⌘V for the user. On by default. Posting a key
 /// event needs the user's permission, and without it the clip is only copied,
 /// exactly as when the setting is off.
 ///
@@ -20,7 +20,7 @@ enum DirectPaste {
     nonisolated static let enabledDefaultsKey = "pasteIntoActiveApp"
 
     static var isEnabled: Bool {
-        UserDefaults.standard.bool(forKey: enabledDefaultsKey)
+        UserDefaults.standard.object(forKey: enabledDefaultsKey) as? Bool ?? true
     }
 
     /// Whether Clipbara may post ⌘V.
@@ -42,6 +42,15 @@ enum DirectPaste {
     /// Whether the next paste should be followed by ⌘V.
     static var isReady: Bool {
         isEnabled && hasPermission
+    }
+
+    private static var hasAskedSinceLaunch = false
+
+    /// Asks once per launch when a paste could only copy for lack of permission.
+    static func askIfNeeded() {
+        guard isEnabled, !hasPermission, !hasAskedSinceLaunch else { return }
+        hasAskedSinceLaunch = true
+        requestPermission()
     }
 
     /// Asks for the permission. A sandboxed build gets no prompt and is not

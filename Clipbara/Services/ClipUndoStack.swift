@@ -66,8 +66,10 @@ final class ClipUndoStack {
     func removeEntry(_ entry: PinboardEntry, in context: ModelContext) {
         guard let snapshot = Self.snapshot(of: entry) else { return }
         push(.entry(snapshot))
+        let item = entry.clipboardItem
         context.delete(entry)
         try? context.save()
+        if let item { Self.updatePinned(item, in: context) }
         renumber(pinboardID: snapshot.pinboardID, in: context)
     }
 
@@ -166,6 +168,24 @@ final class ClipUndoStack {
         }
     }
 
+    /// Deletes a pinboard; its clips stay in history.
+    static func deletePinboard(_ pinboard: Pinboard, in context: ModelContext) {
+        let clips = pinboard.entries.compactMap(\.clipboardItem)
+        context.delete(pinboard)
+        try? context.save()
+        clips.forEach { updatePinned($0, in: context) }
+        try? context.save()
+    }
+
+    /// A clip is pinned while it is on a pinboard. The history limits skip
+    /// pinned clips.
+    private static func updatePinned(_ item: ClipboardItem, in context: ModelContext) {
+        let itemID = item.id
+        let descriptor = FetchDescriptor<PinboardEntry>(predicate: #Predicate { $0.clipboardItem?.id == itemID })
+        guard let count = try? context.fetchCount(descriptor) else { return }
+        item.isPinned = count > 0
+    }
+
     // MARK: - Helpers
 
     private func push(_ record: Record) {
@@ -189,6 +209,7 @@ final class ClipUndoStack {
         entry.id = snapshot.id
         entry.addedAt = snapshot.addedAt
         context.insert(entry)
+        item.isPinned = true
         return true
     }
 

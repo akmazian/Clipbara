@@ -469,8 +469,7 @@ struct NavigationBarView: View {
             appState.panelController.selectTab(.history)
         }
         appState.orderedPinboardIDs.removeAll { $0 == pinboard.id }
-        modelContext.delete(pinboard)
-        try? modelContext.save()
+        ClipUndoStack.deletePinboard(pinboard, in: modelContext)
     }
 }
 

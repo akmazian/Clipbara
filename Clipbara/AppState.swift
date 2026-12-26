@@ -150,7 +150,7 @@ final class AppState {
         if DirectPaste.isReady {
             hidePanel(then: { _ = DirectPaste.sendPasteShortcut() })
         } else {
-            hidePanel()
+            hidePanel(then: { DirectPaste.askIfNeeded() })
         }
     }
 
