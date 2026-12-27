@@ -77,7 +77,7 @@ struct PinboardGridView: View {
                             .padding(.top, 6)
                         }
                         .onChange(of: appState.searchState.selectedIndex) { _, newIndex in
-                            if let idx = newIndex, idx < shownEntries.count {
+                            if let idx = newIndex, idx < shownEntries.count, appState.searchState.scrollsToSelection {
                                 withAnimation(.easeOut(duration: 0.15)) {
                                     proxy.scrollTo(shownEntries[idx].id, anchor: .center)
                                 }
@@ -120,19 +120,14 @@ struct PinboardGridView: View {
 
         ClipboardCardView(
             item: item,
-            isSelected: appState.searchState.selectedIndex == index,
+            isSelected: appState.searchState.isSelected(item.id, at: index),
+            isInGroup: appState.searchState.pickedIDs.contains(item.id),
             searchText: search.debouncedSearchText,
             cardWidth: cardWidth,
             cardHeight: cardHeight,
             pinboards: allPinboards,
             enableDrag: false,
             showsManagementMenu: false,
-            onSelect: { _ in
-                appState.searchState.selectedIndex = index
-            },
-            onPaste: { selected in
-                appState.paste(selected)
-            },
             onRemoveFromPinboard: {
                 removeEntry(entry)
             },

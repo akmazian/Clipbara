@@ -4,14 +4,14 @@ import SwiftData
 struct ClipboardCardView: View {
     let item: ClipboardItem
     var isSelected: Bool = false
+    /// One of several selected cards, whose menu acts on all of them.
+    var isInGroup: Bool = false
     var searchText: String = ""
     var cardWidth: CGFloat = 190
     var cardHeight: CGFloat = 240
     var pinboards: [Pinboard] = []
     var enableDrag: Bool = true
     var showsManagementMenu: Bool = true
-    let onSelect: (ClipboardItem) -> Void
-    let onPaste: (ClipboardItem) -> Void
     var onDelete: (() -> Void)? = nil
     var onRemoveFromPinboard: (() -> Void)? = nil
     /// The pinboard this card is shown in, if any. Its cards get Rename, Move
@@ -46,7 +46,7 @@ struct ClipboardCardView: View {
                 appState.hoveredClipID = nil
             }
         }
-        .onTapGesture(perform: handleTap)
+        .onTapGesture { appState.clickCard(item) }
         .optionalDrag(enabled: enableDrag) {
             appState.draggedClipboardItemID = item.id
             appState.draggedPinboardEntry = nil
@@ -55,7 +55,7 @@ struct ClipboardCardView: View {
             dragPreview
         }
         .optionalContextMenu(enabled: hasMenu) {
-            menuItems
+            if isInGroup { groupMenuItems } else { menuItems }
         }
         .alert("Rename", isPresented: $isRenaming) {
             TextField("Card name", text: $renameText)
@@ -73,12 +73,24 @@ struct ClipboardCardView: View {
     }
 
     @ViewBuilder
+    private var groupMenuItems: some View {
+        let count = appState.pickedItems.count
+        Button(appState.clipQueue.isActive ? "Add \(count) Clips to Queue" : "Start Queue with \(count) Clips") {
+            appState.queuePickedItems()
+        }
+        Divider()
+        Button(onRemoveFromPinboard == nil ? "Delete \(count) Clips" : "Remove \(count) Clips from Pinboard", role: .destructive) {
+            appState.deletePickedItems()
+        }
+    }
+
+    @ViewBuilder
     private var menuItems: some View {
         if PasteService.supportsPlainText(item) {
             Button("Paste with Formatting") { appState.paste(item, asPlainText: false) }
             Button("Paste as Plain Text") { appState.paste(item, asPlainText: true) }
         } else {
-            Button("Paste") { onPaste(item) }
+            Button("Paste") { appState.paste(item) }
         }
         let otherPinboards = pinboards.filter { $0.id != currentPinboardID }
         if showsManagementMenu || currentPinboardID != nil {
@@ -159,11 +171,6 @@ struct ClipboardCardView: View {
         cardSurface
             .opacity(0.36)
             .scaleEffect(0.94)
-    }
-
-    private func handleTap() {
-        onSelect(item)
-        onPaste(item)
     }
 
     // MARK: - Header

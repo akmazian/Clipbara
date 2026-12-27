@@ -97,6 +97,24 @@ final class ClipUndoStackTests: XCTestCase {
         return board
     }
 
+    /// More than the 20 single deletions the stack keeps.
+    func testAGroupComesBackWithOneUndoInItsPlaces() {
+        let clips = (0..<25).map { clip("\($0)", copiedAt: Date(timeIntervalSince1970: Double(100 - $0))) }
+        let board = pinboard(clips)
+        let names = clips.map { $0.textContent! }
+        let stack = ClipUndoStack()
+
+        // Picked in an order of its own.
+        let picked = [3, 1, 2] + Array(4..<25)
+        stack.group { picked.forEach { stack.deleteClip(clips[$0], in: context) } }
+        XCTAssertEqual(allClips().compactMap(\.textContent), ["0"])
+
+        XCTAssertTrue(stack.undo(in: context))
+        XCTAssertEqual(allClips().compactMap(\.textContent), names)
+        XCTAssertEqual(order(of: board), names)
+        XCTAssertFalse(stack.canUndo)
+    }
+
     func testMovingToAnotherPinboardAndUndoing() {
         let a = clip("a", copiedAt: Date(timeIntervalSince1970: 3))
         let b = clip("b", copiedAt: Date(timeIntervalSince1970: 2))

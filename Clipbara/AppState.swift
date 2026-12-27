@@ -119,6 +119,61 @@ final class AppState {
         clipQueue.toggle()
     }
 
+    // MARK: - Group of selected cards
+
+    /// The cards of the group picked in the panel, in the order picked. Empty
+    /// while only one card is selected.
+    var pickedItems: [ClipboardItem] {
+        searchState.pickedIDs.compactMap { id in currentFilteredItems.first { $0.id == id } }
+    }
+
+    func clickCard(_ item: ClipboardItem) {
+        guard let index = currentFilteredItems.firstIndex(where: { $0.id == item.id }) else { return }
+        let event = NSApp.currentEvent
+        let click = CardClick(clickCount: event?.clickCount ?? 1, modifiers: event?.modifierFlags ?? [])
+        searchState.click(index, as: click, in: currentFilteredItems.map(\.id))
+        if click == .paste { paste(item) }
+    }
+
+    /// Puts the picked cards in the Clip Queue, turning it on if needed, so
+    /// each ⌘V pastes the next one.
+    func queuePickedItems() {
+        let items = pickedItems
+        guard !items.isEmpty else { return }
+        if !clipQueue.isActive { toggleClipQueue() }
+        clipQueue.add(items)
+        hidePanel()
+    }
+
+    /// Deletes the picked cards, or on a pinboard takes them off it. One ⌘Z
+    /// restores them all.
+    func deletePickedItems() {
+        guard let context = modelContainer?.mainContext else { return }
+        let items = pickedItems
+        guard !items.isEmpty else { return }
+        let first = items.compactMap { item in currentFilteredItems.firstIndex { $0.id == item.id } }.min()
+        hoveredClipID = nil
+        if case .pinboard(let pinboardID) = selectedTab {
+            clipUndo.group {
+                for item in items {
+                    if let entry = pinboardEntry(of: item, on: pinboardID) { clipUndo.removeEntry(entry, in: context) }
+                }
+            }
+            showToast(String(localized: "Removed from pinboard. Press \u{2318}Z to undo."), systemImage: "pin.slash")
+        } else {
+            clipUndo.group { items.forEach { clipUndo.deleteClip($0, in: context) } }
+            showToast(String(localized: "Deleted. Press \u{2318}Z to undo."), systemImage: "trash")
+        }
+        searchState.selectedIndex = first
+    }
+
+    func pinboardEntry(of item: ClipboardItem, on pinboardID: UUID) -> PinboardEntry? {
+        let itemID = item.id
+        return try? modelContainer?.mainContext.fetch(FetchDescriptor<PinboardEntry>(
+            predicate: #Predicate { $0.clipboardItem?.id == itemID && $0.pinboard?.id == pinboardID }
+        )).first
+    }
+
     func markPanelPresented() {
         panelPresentationID += 1
     }

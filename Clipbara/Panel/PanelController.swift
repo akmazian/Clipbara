@@ -804,17 +804,16 @@ final class PanelController {
         guard let appState, appState.previewItem == nil,
               let idx = appState.searchState.selectedIndex,
               idx < appState.currentFilteredItems.count else { return false }
+        if !appState.pickedItems.isEmpty {
+            appState.deletePickedItems()
+            return true
+        }
         let item = appState.currentFilteredItems[idx]
         switch appState.selectedTab {
         case .history:
             appState.deleteClip(item)
         case .pinboard(let pinboardID):
-            let itemID = item.id
-            guard let entry = item.modelContext.flatMap({ context in
-                try? context.fetch(FetchDescriptor<PinboardEntry>(
-                    predicate: #Predicate { $0.clipboardItem?.id == itemID && $0.pinboard?.id == pinboardID }
-                )).first
-            }) else { return false }
+            guard let entry = appState.pinboardEntry(of: item, on: pinboardID) else { return false }
             appState.removeFromPinboard(entry)
         }
         return true
@@ -901,6 +900,11 @@ final class PanelController {
         case 36, 76: // Return, keypad Enter - paste
             if let item = quickLookItem {
                 appState.paste(item)
+                return true
+            }
+            // One ⌘V holds one clip, so a group is lined up instead.
+            if !appState.pickedItems.isEmpty {
+                appState.queuePickedItems()
                 return true
             }
 

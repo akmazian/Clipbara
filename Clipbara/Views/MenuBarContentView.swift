@@ -10,7 +10,6 @@ import KeyboardShortcuts
 struct MenuBarContentView: View {
     @Environment(\.openSettings) private var openSettings
     @Environment(AppState.self) private var appState
-    @EnvironmentObject private var updaterViewModel: CheckForUpdatesViewModel
     @Query(MenuBarContentView.recentDescriptor)
     private var recentItems: [ClipboardItem]
 
@@ -71,13 +70,6 @@ struct MenuBarContentView: View {
         #endif
 
         Divider()
-
-        #if !APPSTORE
-        Button("Check for Updates…") {
-            updaterViewModel.checkForUpdates()
-        }
-        .disabled(!updaterViewModel.canCheckForUpdates)
-        #endif
 
         Button("Send Feedback…") {
             NSWorkspace.shared.open(ReviewPrompter.feedbackURL)

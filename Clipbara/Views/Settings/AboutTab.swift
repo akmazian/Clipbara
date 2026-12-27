@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct AboutTab: View {
-    @EnvironmentObject private var updaterViewModel: CheckForUpdatesViewModel
     @Environment(AppState.self) private var appState
 
     private var appVersion: String {
@@ -32,13 +31,6 @@ struct AboutTab: View {
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 8) {
-                #if !APPSTORE
-                Button("Check for Updates…") {
-                    updaterViewModel.checkForUpdates()
-                }
-                .disabled(!updaterViewModel.canCheckForUpdates)
-                #endif
-
                 Button("Show Welcome Tour…") {
                     guard let container = appState.modelContainer else { return }
                     OnboardingWindowController.shared.show(appState: appState, modelContainer: container)

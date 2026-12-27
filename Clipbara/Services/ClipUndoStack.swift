@@ -38,12 +38,24 @@ final class ClipUndoStack {
         /// was already there.
         case move(EntrySnapshot, added: UUID?, destinationID: UUID)
         case edit(clipID: UUID, text: String?, rawData: Data, contentHash: String)
+        /// Several deletions made at once, which one ⌘Z puts back.
+        case group([Record])
     }
 
     private static let limit = 20
     private var records: [Record] = []
+    private var grouped: [Record]?
 
     var canUndo: Bool { !records.isEmpty }
+
+    /// Makes everything `change` deletes come back with one undo.
+    func group(_ change: () -> Void) {
+        grouped = []
+        change()
+        let records = grouped ?? []
+        grouped = nil
+        if !records.isEmpty { push(.group(records)) }
+    }
 
     /// Deletes the clip from history together with its pinboard entries.
     func deleteClip(_ item: ClipboardItem, in context: ModelContext) {
@@ -108,7 +120,15 @@ final class ClipUndoStack {
     @discardableResult
     func undo(in context: ModelContext) -> Bool {
         guard let record = records.popLast() else { return false }
+        return undo(record, in: context)
+    }
+
+    private func undo(_ record: Record, in context: ModelContext) -> Bool {
         switch record {
+        case .group(let records):
+            // Last deleted first, so each goes back to the position it had.
+            return records.reversed().map { undo($0, in: context) }.contains(true)
+
         case .clip(let clip, let entries):
             let item = ClipboardItem(
                 contentType: ContentType(rawValue: clip.contentTypeRaw) ?? .unknown,
@@ -189,6 +209,10 @@ final class ClipUndoStack {
     // MARK: - Helpers
 
     private func push(_ record: Record) {
+        if grouped != nil {
+            grouped?.append(record)
+            return
+        }
         records.append(record)
         if records.count > Self.limit {
             records.removeFirst(records.count - Self.limit)

@@ -102,17 +102,12 @@ private struct HistoryRow: View {
                                 ForEach(Array(filteredItems.enumerated()), id: \.element.persistentModelID) { index, item in
                                     ClipboardCardView(
                                         item: item,
-                                        isSelected: appState.searchState.selectedIndex == index,
+                                        isSelected: appState.searchState.isSelected(item.id, at: index),
+                                        isInGroup: appState.searchState.pickedIDs.contains(item.id),
                                         searchText: appState.searchState.debouncedSearchText,
                                         cardWidth: cardSize.width,
                                         cardHeight: cardSize.height,
                                         pinboards: pinboards,
-                                        onSelect: { _ in
-                                            appState.searchState.selectedIndex = index
-                                        },
-                                        onPaste: { selected in
-                                            appState.paste(selected)
-                                        },
                                         onDelete: {
                                             restoreSelectionAfterDeletingItem(at: index)
                                         }
@@ -132,6 +127,7 @@ private struct HistoryRow: View {
                         .onChange(of: appState.searchState.selectedIndex) { _, newIndex in
                             if let idx = newIndex, idx < filteredItems.count {
                                 loadMoreIfNeeded(near: idx)
+                                guard appState.searchState.scrollsToSelection else { return }
                                 withAnimation(.easeOut(duration: 0.15)) {
                                     proxy.scrollTo(filteredItems[idx].id, anchor: .center)
                                 }

@@ -121,10 +121,15 @@ final class ClipQueue {
 
     /// A copy Clipbara just recorded.
     func capture(_ item: ClipboardItem) {
+        add([item])
+    }
+
+    /// Adds clips in the order given.
+    func add(_ items: [ClipboardItem]) {
         guard isActive else { return }
         // A snapshot, so pruning or deleting history can't pull the model out
         // from under the list.
-        list.append(item.detachedCopy())
+        items.forEach { list.append($0.detachedCopy()) }
         // Even when the new copy is next, it has to go back on as a promise,
         // or its paste would go unnoticed.
         lineUpNext()
