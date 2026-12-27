@@ -25,7 +25,6 @@ struct TextCardContent: View {
         }
         .font(.system(size: DesignTokens.Body.fontSize, design: isCode ? .monospaced : .default))
         .lineSpacing(DesignTokens.Body.lineSpacing)
-        .lineLimit(DesignTokens.Body.maxLines)
         .multilineTextAlignment(.leading)
         .foregroundStyle(DesignTokens.Body.textColor(for: colorScheme))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

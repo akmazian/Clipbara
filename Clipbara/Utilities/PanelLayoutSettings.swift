@@ -3,20 +3,16 @@ import AppKit
 /// Card Size stores the panel height in points so the panel and its card row resize together.
 enum PanelCardSize {
     /// UserDefaults key shared by Settings and the panel.
-    static let defaultsKey = "panelHeight"
-    /// Height of the original panel, shown as 100% in Settings.
-    static let defaultHeight: Double = 280
+    static let defaultsKey = "shelfHeight"
+    /// Shown as 100% in Settings.
+    static let defaultHeight: Double = 300
     /// Heights available on the slider, in points.
-    static let range: ClosedRange<Double> = 240...420
+    static let range: ClosedRange<Double> = 260...440
     /// Distance between adjacent slider stops, in points.
     static let step: Double = 10
 
     /// Card height limits at the default panel size.
-    private static let defaultCardHeights: ClosedRange<CGFloat> = 164...188
-    /// Minimum card width at the default size, including room for the header.
-    private static let defaultMinimumWidth: CGFloat = 206
-    /// The width-to-height ratio of the original cards.
-    private static let aspectRatio: CGFloat = 1.16
+    private static let defaultCardHeights: ClosedRange<CGFloat> = 194...226
     /// Space around the row for padding and hover effects.
     private static let rowInset: CGFloat = 26
 
@@ -42,19 +38,22 @@ enum PanelCardSize {
         // Reserve the original row inset even when the banner is visible.
         let height = min(max(rowHeight - rowInset, defaultCardHeights.lowerBound * scale),
                          defaultCardHeights.upperBound * scale)
-        return CGSize(width: max(height * aspectRatio, defaultMinimumWidth * scale), height: height)
+        // Cards are square.
+        return CGSize(width: height, height: height)
     }
 }
 
 /// Settings > Appearance > Full Screen Width. Off keeps the panel about six
-/// cards wide; on, it spans the usable width of the screen it opens on, so a
+/// cards wide; on, the default, it spans the usable width of the screen it opens on, so a
 /// large or high resolution display shows more clips without scrolling.
 enum PanelWidth {
-    /// UserDefaults key shared by Settings and the panel. Missing means off.
+    /// UserDefaults key shared by Settings and the panel. Missing means on.
     static let defaultsKey = "panelFullWidth"
+    /// Space between the panel and the sides and bottom of the screen.
+    static let margin: CGFloat = 8
 
     static var fillsScreen: Bool {
-        UserDefaults.standard.bool(forKey: defaultsKey)
+        UserDefaults.standard.object(forKey: defaultsKey) as? Bool ?? true
     }
 
     /// - Parameters:

@@ -3,24 +3,22 @@ import AppKit
 
 struct ImageCardContent: View {
     let item: ClipboardItem
-    /// The picture is never drawn wider or taller than the card.
-    let cardWidth: CGFloat
-    @Environment(\.displayScale) private var displayScale
     @State private var cachedImage: NSImage?
 
-    private var maxPixelSize: Int {
-        Int((cardWidth * displayScale).rounded(.up))
-    }
+    /// The size thumbnails are stored at. The picture fills the card, so its
+    /// long side reaches past it.
+    private let maxPixelSize = 640
 
     var body: some View {
         Group {
             if let image = cachedImage {
-                ZStack {
-                    CheckerboardPattern()
-                    Image(nsImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                }
+                CheckerboardPattern()
+                    .overlay {
+                        Image(nsImage: image)
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    .clipped()
             } else {
                 Image(systemName: "photo")
                     .font(.largeTitle)

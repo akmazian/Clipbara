@@ -6,8 +6,13 @@ struct HistoryPanelView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(PanelCardSize.defaultsKey) private var panelHeight = PanelCardSize.defaultHeight
-    @AppStorage(PanelWidth.defaultsKey) private var fillsScreen = false
+    @AppStorage(PanelWidth.defaultsKey) private var fillsScreen = true
+    @State private var colors = PinboardColors()
     @State private var showsIPhoneNotice = IPhoneAppNotice.shouldShow(syncEnabled: Self.syncEnabled)
+
+    private var panelShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: DesignTokens.Panel.cornerRadius, style: .continuous)
+    }
 
     private static var syncEnabled: Bool {
         #if APPSTORE
@@ -20,12 +25,13 @@ struct HistoryPanelView: View {
     var body: some View {
         ZStack {
             VisualEffectBackground(
-                material: colorScheme == .dark ? .hudWindow : .popover
+                material: colorScheme == .dark ? .hudWindow : .popover,
+                cornerRadius: DesignTokens.Panel.cornerRadius
             )
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                NavigationBarView()
+                NavigationBarView(colors: $colors)
 
                 if showsIPhoneNotice {
                     IPhoneAppBanner {
@@ -45,7 +51,7 @@ struct HistoryPanelView: View {
                             .allowsHitTesting(appState.selectedTab == .history)
 
                         if case .pinboard(let id) = appState.selectedTab {
-                            PinboardGridView(pinboardId: id, panelHeight: panelHeight)
+                            PinboardGridView(pinboardId: id, panelHeight: panelHeight, color: colors.color(for: id))
                                 .id(id)
                         }
                     }
@@ -87,6 +93,11 @@ struct HistoryPanelView: View {
                     .zIndex(10)
             }
         }
+        .clipShape(panelShape)
+        .overlay(panelShape.strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.14 : 0.55), lineWidth: 1))
+        // The window reaches the screen's edges, so the panel slides all the
+        // way out of sight.
+        .padding([.horizontal, .bottom], PanelWidth.margin)
         .onChange(of: panelHeight) { _, _ in appState.panelController.resizeForLayoutSettings() }
         .onChange(of: fillsScreen) { _, _ in appState.panelController.resizeForLayoutSettings() }
         .animation(.easeOut(duration: 0.16), value: appState.panelToast)

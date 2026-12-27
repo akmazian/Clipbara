@@ -19,7 +19,7 @@ enum AppTheme: String, CaseIterable {
 struct AppearanceSettingsTab: View {
     @AppStorage(PanelCardSize.defaultsKey) private var panelHeight = PanelCardSize.defaultHeight
     @AppStorage(PanelScreen.defaultsKey) private var panelScreen = PanelScreen.pointer
-    @AppStorage(PanelWidth.defaultsKey) private var fillsScreen = false
+    @AppStorage(PanelWidth.defaultsKey) private var fillsScreen = true
     @AppStorage("appTheme") private var appTheme: String = AppTheme.system.rawValue
     @AppStorage(PanelController.animatesPanelDefaultsKey) private var animatesPanel: Bool = true
     @State private var reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion

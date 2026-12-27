@@ -128,7 +128,7 @@ struct PreviewView: View {
         case .plainText, .richText, .html, .unknown: return .blue
         case .image: return .purple
         case .url: return .teal
-        case .fileURL: return .orange
+        case .fileURL: return DesignTokens.typeTint(for: .fileURL)
         case .color: return .pink
         }
     }
@@ -274,7 +274,7 @@ struct PreviewView: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.orange.opacity(0.08))
+                    .fill(DesignTokens.typeTint(for: .fileURL).opacity(0.08))
                     .frame(width: 56, height: 56)
                 Image(nsImage: fileIcon)
                     .resizable()

@@ -28,12 +28,14 @@ struct NavigationBarView: View {
     @State private var isShowingClearAlert = false
     @State private var clearableHistoryCount = 0
     @FocusState private var isSearchFocused: Bool
+    @Binding var colors: PinboardColors
 
     var body: some View {
         navigationBar
         .frame(height: DesignTokens.Nav.height)
         .onAppear {
             appState.orderedPinboardIDs = pinboards.map(\.id)
+            assignColors()
             let openSettings = openSettings
             appState.openSettingsAction = { openSettings() }
             countClearableHistory()
@@ -53,6 +55,7 @@ struct NavigationBarView: View {
         }
         .onChange(of: pinboards.map(\.id)) { _, ids in
             appState.orderedPinboardIDs = ids
+            assignColors()
         }
         .alert("Create Pinboard", isPresented: $isAddingPinboard) {
             TextField("Name", text: $newPinboardName)
@@ -103,105 +106,48 @@ struct NavigationBarView: View {
         }
     }
 
-    // MARK: - Navigation Bar (default state)
+    // MARK: - Navigation Bar
 
+    /// Search, tabs and the + button sit together in the middle; the … menu
+    /// is alone on the right.
     private var navigationBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 6) {
+            Color.clear.frame(width: 28, height: 1)
+            Spacer(minLength: 0)
+
             searchField
 
-            toolbarDivider
+            ViewThatFits(in: .horizontal) {
+                tabs.fixedSize()
+                tabGroup
+            }
 
-            tabGroup
-                .frame(minWidth: 120)
-                .layoutPriority(1)
+            NavIconButton(icon: "plus", iconSize: 14, colorScheme: colorScheme) {
+                newPinboardName = nextPinboardName()
+                isAddingPinboard = true
+            }
+            .help("New Pinboard")
 
-            Spacer(minLength: 8)
-
-            toolbarDivider
-
-            actionGroup
+            Spacer(minLength: 0)
+            OptionsMenuButton(
+                colorScheme: colorScheme,
+                searchState: appState.searchState,
+                canClearHistory: clearableHistoryCount > 0
+            )
         }
         .padding(.horizontal, DesignTokens.Nav.horizontalPadding)
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: isSearchOpen)
+    }
+
+    /// The field stays closed to its icon until it is used.
+    private var isSearchOpen: Bool {
+        isSearchFocused || !appState.searchState.searchText.isEmpty
     }
 
     private var tabGroup: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    navTab(
-                        label: String(localized: "History"),
-                        icon: "clock",
-                        isActive: appState.selectedTab == .history,
-                        shortcutNumber: 1
-                    ) {
-                        appState.panelController.selectTab(.history)
-                    }
-                    .id(PanelTab.history)
-                    .help("History (⌘1)")
-
-                    if !pinboards.isEmpty {
-                        Divider()
-                            .frame(height: 18)
-                            .padding(.horizontal, 2)
-                    }
-
-                    ForEach(Array(pinboards.enumerated()), id: \.element.id) { index, pinboard in
-                        navTab(
-                            label: pinboard.name,
-                            icon: "folder",
-                            isActive: appState.selectedTab == .pinboard(pinboard.id),
-                            isDropTargeted: targetedPinboardID == pinboard.id,
-                            shortcutNumber: index + 2 <= 9 ? index + 2 : nil
-                        ) {
-                            appState.panelController.selectTab(.pinboard(pinboard.id))
-                        }
-                        .id(PanelTab.pinboard(pinboard.id))
-                        .help(PanelTabShortcut.hint(at: index + 1).map { "\(pinboard.name) (\($0))" } ?? pinboard.name)
-                        .onDrag {
-                            draggingPinboardID = pinboard.id
-                            let provider = NSItemProvider()
-                            provider.registerDataRepresentation(
-                                forTypeIdentifier: UTType.clipbaraPinboardTab.identifier,
-                                visibility: .ownProcess
-                            ) { [id = pinboard.id] completion in
-                                completion(id.uuidString.data(using: .utf8), nil)
-                                return nil
-                            }
-                            return provider
-                        }
-                        .onDrop(
-                            of: [.clipbaraPinboardTab, .pasteClipClipboardItemID, .text, .url, .fileURL, .image, .data, .item],
-                            delegate: PinboardTabDropDelegate(
-                                pinboardID: pinboard.id,
-                                draggingPinboardID: $draggingPinboardID,
-                                targetedPinboardID: $targetedPinboardID,
-                                indicator: $tabDropIndicator,
-                                landingEdge: landingEdge(on:),
-                                moveTab: moveDraggedTab(to:),
-                                dropClips: { providers in addDroppedClip(from: providers, to: pinboard.id) }
-                            )
-                        )
-                        .overlay(alignment: tabDropIndicator?.edge == .trailing ? .trailing : .leading) {
-                            if tabDropIndicator?.pinboardID == pinboard.id {
-                                RoundedRectangle(cornerRadius: 1, style: .continuous)
-                                    .fill(Color.accentColor)
-                                    .frame(width: 2, height: 20)
-                                    .offset(x: tabDropIndicator?.edge == .trailing ? 3 : -3)
-                                    .allowsHitTesting(false)
-                            }
-                        }
-                        .contextMenu {
-                            Button("Rename Pinboard") {
-                                renameText = pinboard.name
-                                renamingPinboard = pinboard
-                            }
-                            Divider()
-                            Button("Delete Pinboard", role: .destructive) {
-                                deletingPinboard = pinboard
-                            }
-                        }
-                    }
-                }
+                tabs
             }
             .onChange(of: appState.selectedTab) { _, tab in
                 withAnimation(.easeOut(duration: 0.15)) {
@@ -211,61 +157,114 @@ struct NavigationBarView: View {
         }
     }
 
-    private var actionGroup: some View {
+    private var tabs: some View {
         HStack(spacing: 4) {
-            optionsMenuButton
-
-            NavIconButton(
-                icon: "plus",
-                iconSize: 12,
-                colorScheme: colorScheme
+            navTab(
+                label: String(localized: "Clipboard"),
+                icon: "clock.arrow.circlepath",
+                isActive: appState.selectedTab == .history,
+                shortcutNumber: 1
             ) {
-                newPinboardName = nextPinboardName()
-                isAddingPinboard = true
+                appState.panelController.selectTab(.history)
             }
-            .help("New Pinboard")
+            .id(PanelTab.history)
+            .help("History (⌘1)")
 
-            if appState.selectedTab == .history {
-                NavIconButton(
-                    icon: "trash",
-                    iconSize: 13,
-                    colorScheme: colorScheme
+            ForEach(Array(pinboards.enumerated()), id: \.element.id) { index, pinboard in
+                navTab(
+                    label: pinboard.name,
+                    dot: colors.color(for: pinboard.id),
+                    isActive: appState.selectedTab == .pinboard(pinboard.id),
+                    isDropTargeted: targetedPinboardID == pinboard.id,
+                    shortcutNumber: index + 2 <= 9 ? index + 2 : nil
                 ) {
-                    countClearableHistory()
-                    isShowingClearAlert = clearableHistoryCount > 0
+                    appState.panelController.selectTab(.pinboard(pinboard.id))
                 }
-                .disabled(clearableHistoryCount == 0)
-                .opacity(clearableHistoryCount == 0 ? 0.45 : 1)
-                .help(clearableHistoryCount == 0
-                    ? String(localized: "No unpinned history to clear")
-                    : String(localized: "Clear Clipboard History"))
+                .id(PanelTab.pinboard(pinboard.id))
+                .help(PanelTabShortcut.hint(at: index + 1).map { "\(pinboard.name) (\($0))" } ?? pinboard.name)
+                .onDrag {
+                    draggingPinboardID = pinboard.id
+                    let provider = NSItemProvider()
+                    provider.registerDataRepresentation(
+                        forTypeIdentifier: UTType.clipbaraPinboardTab.identifier,
+                        visibility: .ownProcess
+                    ) { [id = pinboard.id] completion in
+                        completion(id.uuidString.data(using: .utf8), nil)
+                        return nil
+                    }
+                    return provider
+                }
+                .onDrop(
+                    of: [.clipbaraPinboardTab, .pasteClipClipboardItemID, .text, .url, .fileURL, .image, .data, .item],
+                    delegate: PinboardTabDropDelegate(
+                        pinboardID: pinboard.id,
+                        draggingPinboardID: $draggingPinboardID,
+                        targetedPinboardID: $targetedPinboardID,
+                        indicator: $tabDropIndicator,
+                        landingEdge: landingEdge(on:),
+                        moveTab: moveDraggedTab(to:),
+                        dropClips: { providers in addDroppedClip(from: providers, to: pinboard.id) }
+                    )
+                )
+                .overlay(alignment: tabDropIndicator?.edge == .trailing ? .trailing : .leading) {
+                    if tabDropIndicator?.pinboardID == pinboard.id {
+                        RoundedRectangle(cornerRadius: 1, style: .continuous)
+                            .fill(Color.accentColor)
+                            .frame(width: 2, height: 20)
+                            .offset(x: tabDropIndicator?.edge == .trailing ? 3 : -3)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .contextMenu {
+                    Picker("Color", selection: colorIndex(of: pinboard.id)) {
+                        ForEach(PinboardColors.names.indices, id: \.self) { index in
+                            Text(LocalizedStringKey(PinboardColors.names[index])).tag(index)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    Button("Rename Pinboard") {
+                        renameText = pinboard.name
+                        renamingPinboard = pinboard
+                    }
+                    Divider()
+                    Button("Delete Pinboard", role: .destructive) {
+                        deletingPinboard = pinboard
+                    }
+                }
             }
         }
-    }
-
-    private var toolbarDivider: some View {
-        Rectangle()
-            .fill(colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.10))
-            .frame(width: 1, height: 20)
     }
 
     // MARK: - Search Field
 
     private var searchField: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.tertiary)
+        HStack(spacing: 6) {
+            Button {
+                isSearchFocused = true
+            } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(DesignTokens.Nav.inactiveTextColor(for: colorScheme))
+                    .frame(width: 16, height: DesignTokens.Nav.tabHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Search")
 
+            // Always there, so typing on the panel can move into it.
             TextField("Search clipboard...", text: searchTextBinding)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .foregroundStyle(DesignTokens.Nav.activeTextColor(for: colorScheme))
                 .focused($isSearchFocused)
+                .frame(width: isSearchOpen ? DesignTokens.Nav.searchWidth - 60 : 1)
+                .opacity(isSearchOpen ? 1 : 0.01)
+                .allowsHitTesting(isSearchOpen)
 
-            if !appState.searchState.searchText.isEmpty {
+            if isSearchOpen {
                 Button {
                     appState.searchState.clearSearch()
+                    isSearchFocused = false
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 12))
@@ -274,14 +273,9 @@ struct NavigationBarView: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10)
-        .frame(width: DesignTokens.Nav.searchWidth, height: DesignTokens.Nav.tabHeight)
-        .background(DesignTokens.Nav.searchBackground(for: colorScheme))
-        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Nav.tabCornerRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.Nav.tabCornerRadius, style: .continuous)
-                .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.08 : 0.07), lineWidth: 0.75)
-        )
+        .padding(.horizontal, isSearchOpen ? 10 : 2)
+        .frame(height: DesignTokens.Nav.tabHeight)
+        .background(isSearchOpen ? DesignTokens.Nav.searchBackground(for: colorScheme) : .clear, in: Capsule())
     }
 
     // MARK: - Tab Component
@@ -289,6 +283,7 @@ struct NavigationBarView: View {
     private func navTab(
         label: String,
         icon: String? = nil,
+        dot: Color? = nil,
         isActive: Bool,
         isDropTargeted: Bool = false,
         shortcutNumber: Int? = nil,
@@ -297,6 +292,7 @@ struct NavigationBarView: View {
         NavTabButton(
             label: label,
             icon: icon,
+            dot: dot,
             isActive: isActive,
             isDropTargeted: isDropTargeted,
             shortcutNumber: appState.showsTabShortcutHints ? shortcutNumber : nil,
@@ -307,17 +303,25 @@ struct NavigationBarView: View {
 
     // MARK: - Bindings & Actions
 
+    private func assignColors() {
+        colors.assign(to: pinboards.map(\.id))
+        colors.save()
+    }
+
+    private func colorIndex(of id: UUID) -> Binding<Int> {
+        Binding(
+            get: { colors.indexes[id.uuidString] ?? 0 },
+            set: {
+                colors.indexes[id.uuidString] = $0
+                colors.save()
+            }
+        )
+    }
+
     private var searchTextBinding: Binding<String> {
         Binding(
             get: { appState.searchState.searchText },
             set: { appState.searchState.updateSearch($0) }
-        )
-    }
-
-    private var optionsMenuButton: some View {
-        OptionsMenuButton(
-            colorScheme: colorScheme,
-            searchState: appState.searchState
         )
     }
 
@@ -478,6 +482,8 @@ struct NavigationBarView: View {
 private struct NavTabButton: View {
     let label: String
     let icon: String?
+    /// A pinboard shows its color instead of an icon.
+    let dot: Color?
     let isActive: Bool
     let isDropTargeted: Bool
     /// Shown in place of the icon while ⌘ is held (#53).
@@ -504,12 +510,19 @@ private struct NavTabButton: View {
     }
 
     private var tabLabel: some View {
-            HStack(spacing: 5) {
-                if let icon {
+            HStack(spacing: 6) {
+                if dot != nil || icon != nil {
                     // The number sits over the hidden icon so the tabs keep
                     // their widths and don't shift while ⌘ is held.
-                    Image(systemName: icon)
-                        .font(.system(size: 11, weight: .medium))
+                    Group {
+                        if let dot {
+                            Circle().fill(dot)
+                                .frame(width: DesignTokens.Nav.dotSize, height: DesignTokens.Nav.dotSize)
+                        } else if let icon {
+                            Image(systemName: icon)
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                    }
                         .opacity(shortcutNumber == nil ? 1 : 0)
                         .overlay {
                             if let shortcutNumber {
@@ -571,12 +584,13 @@ private struct NavIconButton: View {
                 .font(.system(size: iconSize, weight: .medium))
                 .foregroundStyle(DesignTokens.Nav.inactiveTextColor(for: colorScheme))
                 .frame(width: 28, height: DesignTokens.Nav.tabHeight)
+                .contentShape(Circle())
                 .background(
                     isHovered
                         ? DesignTokens.Nav.activeBackground(for: colorScheme)
                         : Color.clear
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .clipShape(Circle())
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
@@ -589,8 +603,7 @@ private struct NavIconButton: View {
 private struct OptionsMenuButton: View {
     let colorScheme: ColorScheme
     let searchState: SearchState
-
-    @State private var isHovered = false
+    let canClearHistory: Bool
 
     var body: some View {
         NavIconButton(
@@ -659,6 +672,15 @@ private struct OptionsMenuButton: View {
         shiftHint.isEnabled = false
         menu.addItem(shiftHint)
 
+        menu.addItem(.separator())
+        let clearItem = NSMenuItem(title: String(localized: "Clear Clipboard History") + "\u{2026}", action: nil, keyEquivalent: "")
+        if canClearHistory {
+            clearItem.target = MenuActionTarget.shared
+            clearItem.representedObject = MenuAction.clearHistory(AppState.shared)
+            clearItem.action = #selector(MenuActionTarget.performAction(_:))
+        }
+        menu.addItem(clearItem)
+
         // A way to Settings that doesn't need the menu bar icon (#25).
         menu.addItem(.separator())
         let settingsItem = NSMenuItem(title: String(localized: "Settings…"), action: nil, keyEquivalent: ",")
@@ -681,6 +703,7 @@ private enum MenuAction {
     case setDateFilter(SearchState.DateFilter, SearchState)
     case toggleAlwaysPlainText
     case openSettings(AppState)
+    case clearHistory(AppState)
 }
 
 @MainActor
@@ -702,6 +725,8 @@ private final class MenuActionTarget: NSObject {
                 UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: key), forKey: key)
             case .openSettings(let appState):
                 appState.openSettings()
+            case .clearHistory(let appState):
+                appState.clearHistoryRequested = true
             }
         }
     }

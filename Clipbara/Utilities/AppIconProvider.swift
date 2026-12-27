@@ -3,6 +3,11 @@ import AppKit
 struct AppIconProvider {
     private nonisolated(unsafe) static let cache = NSCache<NSString, NSImage>()
 
+    /// False for an app that is no longer installed.
+    static func hasIcon(for bundleId: String) -> Bool {
+        !icon(for: bundleId, size: 128).isTemplate
+    }
+
     static func icon(for bundleId: String?, size: CGFloat = 16) -> NSImage {
         guard let bundleId else {
             let icon = NSImage(systemSymbolName: "app", accessibilityDescription: nil) ?? NSImage()

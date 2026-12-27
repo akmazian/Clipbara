@@ -210,8 +210,9 @@ final class PanelController {
         Task { @MainActor [weak self] in
             guard let self, let contentHost = self.contentHost else { return }
             NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.25
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                context.duration = 0.32
+                // Fast out of the edge, then a long soft landing.
+                context.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
                 // Only the origin moves. Animating the whole frame would also
                 // carry a width captured before any resize that lands mid-slide.
                 contentHost.animator().setFrameOrigin(.zero)
@@ -1052,7 +1053,7 @@ final class PanelController {
             x: panelX,
             y: y,
             width: panelWidth,
-            height: PanelCardSize.currentHeight
+            height: PanelCardSize.currentHeight + PanelWidth.margin
         )
     }
 

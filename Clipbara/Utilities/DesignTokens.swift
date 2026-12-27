@@ -12,7 +12,7 @@ enum DesignTokens {
         case .url:
             return Color(red: 0.0, green: 0.588, blue: 0.533)   // #009688 teal
         case .fileURL:
-            return Color(red: 0.898, green: 0.494, blue: 0.129) // #E57E21 orange
+            return Color(red: 0.80, green: 0.27, blue: 0.47)   // rose
         case .color:
             if let hex = itemColor {
                 return Color(hex: hex) ?? Color.gray
@@ -23,28 +23,31 @@ enum DesignTokens {
         }
     }
 
-    static func headerColor(for contentType: ContentType, itemColor: String? = nil) -> Color {
-        typeTint(for: contentType, itemColor: itemColor)
+    // MARK: - Panel
+
+    enum Panel {
+        static let cornerRadius: CGFloat = 20
     }
 
     // MARK: - Card
 
     enum Card {
-        static let cornerRadius: CGFloat = 8
-        static let topPadding: CGFloat = 8
-        static let horizontalPadding: CGFloat = 10
-        static let contentSpacing: CGFloat = 6
+        static let cornerRadius: CGFloat = 14
+        static let spacing: CGFloat = 16
+        static let padding: CGFloat = 11
+        /// Part of the card's height taken by the colored header.
+        static let headerRatio: CGFloat = 0.215
 
         static func backgroundColor(for colorScheme: ColorScheme) -> Color {
             colorScheme == .dark
-                ? Color(white: 0.115)
-                : Color(white: 0.99)
+                ? Color(white: 0.145)
+                : Color.white
         }
 
         static func borderColor(for colorScheme: ColorScheme) -> Color {
             colorScheme == .dark
                 ? Color.white.opacity(0.10)
-                : Color.black.opacity(0.08)
+                : Color.black.opacity(0.07)
         }
     }
 
@@ -52,10 +55,6 @@ enum DesignTokens {
 
     enum Header {
         static let titleFont: Font = .system(size: 12, weight: .semibold)
-        static let subtitleFont: Font = .system(size: 11, weight: .regular)
-        static let subtitleOpacity: Double = 0.8
-        static let appIconSize: CGFloat = 26
-        static let appIconCornerRadius: CGFloat = 6
         static let badgeVerticalPadding: CGFloat = 3
         static let badgeHorizontalPadding: CGFloat = 7
         static let badgeCornerRadius: CGFloat = 6
@@ -64,10 +63,8 @@ enum DesignTokens {
     // MARK: - Card Body
 
     enum Body {
-        static let padding: CGFloat = 10
         static let fontSize: CGFloat = 12
-        static let lineSpacing: CGFloat = 4
-        static let maxLines: Int = 4
+        static let lineSpacing: CGFloat = 3
 
         static func textColor(for colorScheme: ColorScheme) -> Color {
             colorScheme == .dark
@@ -76,56 +73,26 @@ enum DesignTokens {
         }
     }
 
-    // MARK: - Card Footer Badge
-
-    enum Badge {
-        static let font: Font = .system(size: 11, weight: .medium)
-        static let verticalPadding: CGFloat = 4
-        static let horizontalPadding: CGFloat = 8
-        static let cornerRadius: CGFloat = 8
-
-        static func backgroundColor(for colorScheme: ColorScheme) -> Color {
-            colorScheme == .dark
-                ? Color.white.opacity(0.08)
-                : Color.black.opacity(0.06)
-        }
-
-        static func textColor(for colorScheme: ColorScheme) -> Color {
-            colorScheme == .dark
-                ? Color(white: 0.62)
-                : Color(white: 0.40)
-        }
-    }
-
     // MARK: - Card Selection
 
     enum Selection {
-        static let borderColor = Color(red: 0.231, green: 0.443, blue: 0.953) // #3B71F3
-        static let borderWidth: CGFloat = 2.25
-        static let defaultBorderWidth: CGFloat = 0.75
-        static let selectedShadowOpacity: Double = 0.24
-        static let selectedShadowRadius: CGFloat = 12
-        static let defaultShadowOpacity: Double = 0.06
-        static let defaultShadowRadius: CGFloat = 2
-        static let hoverShadowOpacity: Double = 0.20
-        static let hoverShadowRadius: CGFloat = 12
-        static let hoverScale: CGFloat = 1.035
-        static let hoverLift: CGFloat = -3
-        static let hoverBorderWidth: CGFloat = 1.25
+        static let borderColor = Color(red: 0.231, green: 0.510, blue: 0.965)
+        static let borderWidth: CGFloat = 3
+        static let hoverScale: CGFloat = 1.02
     }
 
     // MARK: - Navigation Bar
 
     enum Nav {
-        static let height: CGFloat = 44
+        static let height: CGFloat = 48
         static let horizontalPadding: CGFloat = 16
         static let tabHeight: CGFloat = 28
-        static let tabCornerRadius: CGFloat = 8
+        static let tabCornerRadius: CGFloat = 14
         static let activeFont: Font = .system(size: 13, weight: .medium)
         static let inactiveFont: Font = .system(size: 13, weight: .regular)
-        static let dotSize: CGFloat = 8
+        static let dotSize: CGFloat = 10
         static let searchIconSize: CGFloat = 16
-        static let searchWidth: CGFloat = 260
+        static let searchWidth: CGFloat = 240
 
         static func activeBackground(for colorScheme: ColorScheme) -> Color {
             colorScheme == .dark

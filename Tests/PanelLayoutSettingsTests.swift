@@ -56,20 +56,20 @@ final class PanelLayoutSettingsTests: XCTestCase {
         XCTAssertNil(PanelScreen.screenIndex(forWindows: ineligible, ownerPID: frontPID, in: displays))
     }
 
-    /// The default size matches the original panel both with and without the iPhone banner.
+    /// Cards are square, both with and without the iPhone banner.
     func testDefaultCardDimensions() {
-        // The default panel has a 44-point navigation bar above its card row.
+        // The default panel has a 48-point navigation bar above its card row.
         let height = PanelCardSize.defaultHeight
-        XCTAssertEqual(height, 280)
-        XCTAssertEqual(PanelCardSize.cardSize(rowHeight: 236, panelHeight: height),
-                       CGSize(width: 188 * 1.16, height: 188))
+        XCTAssertEqual(height, 300)
+        XCTAssertEqual(PanelCardSize.cardSize(rowHeight: 252, panelHeight: height),
+                       CGSize(width: 226, height: 226))
         XCTAssertEqual(PanelCardSize.cardSize(rowHeight: 190, panelHeight: height),
-                       CGSize(width: 206, height: 164))
+                       CGSize(width: 194, height: 194))
     }
 
     /// A fixed upper or lower card bound used to make several slider stops look identical.
     func testEverySliderStopChangesBothDimensions() {
-        for reservedHeight: CGFloat in [44, 90] {
+        for reservedHeight: CGFloat in [48, 90] {
             // Track successive steps in the same row layout.
             var previous = CGSize.zero
             for height in stride(from: PanelCardSize.range.lowerBound, through: PanelCardSize.range.upperBound,
@@ -110,12 +110,12 @@ final class PanelLayoutSettingsTests: XCTestCase {
         XCTAssertEqual(PanelWidth.width(screenWidth: 1512.5, fittedWidth: 1428, fillsScreen: true), 1512)
     }
 
-    /// The setting is off until the user turns it on.
-    func testFullScreenWidthDefaultsOff() {
+    /// The panel spans the screen until the user turns that off.
+    func testFullScreenWidthDefaultsOn() {
         let defaults = UserDefaults.standard
         let saved = defaults.object(forKey: PanelWidth.defaultsKey)
         defer { defaults.set(saved, forKey: PanelWidth.defaultsKey) }
         defaults.removeObject(forKey: PanelWidth.defaultsKey)
-        XCTAssertFalse(PanelWidth.fillsScreen)
+        XCTAssertTrue(PanelWidth.fillsScreen)
     }
 }

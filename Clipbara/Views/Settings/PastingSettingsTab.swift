@@ -68,12 +68,12 @@ struct PastingSettingsTab: View {
                     } label: {
                         if pasteIntoActiveApp {
                             Label("Accessibility permission is off, so clips are only copied.", systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(.red)
                         }
                         #if !APPSTORE
                         if enhancedClipQueue {
                             Label("Without Accessibility permission, Clip Queue uses standard detection.", systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(.red)
                         }
                         #endif
                         // App Store builds are sandboxed, and macOS neither prompts

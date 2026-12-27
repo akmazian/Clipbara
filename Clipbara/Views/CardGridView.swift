@@ -92,13 +92,14 @@ private struct HistoryRow: View {
                     // History and pinboards use the same dimensions at every slider stop.
                     let cardSize = PanelCardSize.cardSize(rowHeight: geo.size.height, panelHeight: panelHeight)
                     // The single horizontal row is exactly one card tall.
-                    let rows = [GridItem(.fixed(cardSize.height), spacing: 10)]
+                    let rows = [GridItem(.fixed(cardSize.height), spacing: DesignTokens.Card.spacing)]
 
                     ScrollViewReader { proxy in
                         ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHGrid(rows: rows, spacing: 8) {
-                                ForEach(filteredItems.indices, id: \.self) { index in
-                                    let item = filteredItems[index]
+                            LazyHGrid(rows: rows, spacing: DesignTokens.Card.spacing) {
+                                // By identity, so a new copy slides in and a deleted one
+                                // out, and a shrinking list is never read by an old index.
+                                ForEach(Array(filteredItems.enumerated()), id: \.element.persistentModelID) { index, item in
                                     ClipboardCardView(
                                         item: item,
                                         isSelected: appState.searchState.selectedIndex == index,
@@ -125,7 +126,8 @@ private struct HistoryRow: View {
                                 }
                             }
                             .padding(.horizontal, 16)
-                            .padding(.vertical, 9)
+                            .padding(.top, 6)
+                            .animation(.spring(response: 0.34, dampingFraction: 0.84), value: filteredItems.map(\.persistentModelID))
                         }
                         .onChange(of: appState.searchState.selectedIndex) { _, newIndex in
                             if let idx = newIndex, idx < filteredItems.count {
